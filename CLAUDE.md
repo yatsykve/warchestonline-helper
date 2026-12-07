@@ -18,3 +18,5 @@ Rules:
 - Everything must be toggleable, and the extension must activate only on `warchestonline.com`.
 - Test material: finished games' `/snapshots/:page` are unredacted replays and can be used as fixtures (strip usernames and ids). A game id the owner shares may be used for read-only checks only.
 - Unofficial fan project, not affiliated with the game or its publishers.
+- GitHub CLI: on Windows `gh` is at `C:\Program Files\GitHub CLI\gh.exe` and must run as the personal account `yatsykve`, which owns this repo (SSH for git push/pull is configured separately per folder). If `gh` fails with permission or not-found errors, run `gh auth status` and `gh auth switch --user yatsykve`. Pass `-R yatsykve/warchestonline-helper` when unsure.
+- PR review: comment `@claude please review` on a pull request; `.github/workflows/claude.yml` runs it on the personal subscription (secret `CLAUDE_CODE_OAUTH_TOKEN`).
