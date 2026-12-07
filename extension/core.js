@@ -27,5 +27,14 @@
     return [state.state, state.round, state.activePlayerId, state.updatedAt, players.join(',')].join('|');
   }
 
-  globalThis.WCH = { parseGameId, summarizeUnits, stateSignature };
+  // The opponent is the one player whose coin types are hidden while the other one's are visible.
+  // Returns null if that is not exactly the case (for example when spectating).
+  function pickOpponent(summaries) {
+    if (!Array.isArray(summaries) || summaries.length !== 2) return null;
+    const hidden = summaries.filter((s) => !s.identified);
+    const visible = summaries.filter((s) => s.identified);
+    return hidden.length === 1 && visible.length === 1 ? hidden[0] : null;
+  }
+
+  globalThis.WCH = { parseGameId, summarizeUnits, stateSignature, pickOpponent };
 })();

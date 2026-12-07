@@ -1,18 +1,21 @@
 // Runs only on https://warchestonline.com/* (see manifest.json).
 // Read-only: it only sends GET requests to the site's own API, using the tab's existing session.
 // The session token is read from the page's localStorage at request time and is never stored or logged.
+//
+// What it does: the site draws a number on your own bag icon, but not on the opponent's bag icon
+// during a live game. This script reads the opponent's bag size from the API and draws that number
+// on the opponent's bag icon, in the same place and style as the site draws yours.
 (function () {
   'use strict';
-  const { parseGameId, summarizeUnits, stateSignature } = globalThis.WCH;
+  const { parseGameId, summarizeUnits, stateSignature, pickOpponent } = globalThis.WCH;
 
   const DEFAULTS = { enabled: true, bagSize: true };
   const POLL_MS = 3000;
+  const BADGE_ATTR = 'data-wch-bag';
   let settings = { ...DEFAULTS };
-  let host = null; // overlay host element
-  let body = null; // overlay content element
   let lastGameId = null;
   let lastSignature = '';
-  let lastRows = null;
+  let oppBag = null; // number, or null when unknown / not applicable
   let busy = false;
 
   function authHeaders() {
@@ -32,62 +35,56 @@
     return r.json();
   }
 
-  // ---------- overlay ----------
-  function ensureOverlay() {
-    if (host) return;
-    host = document.createElement('div');
-    host.id = 'wch-overlay-host';
-    const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML =
-      '<style>' +
-      ':host{all:initial}' +
-      '.box{position:fixed;right:12px;bottom:12px;z-index:2147483647;font:13px/1.4 system-ui,sans-serif;' +
-      'background:rgba(20,22,28,.92);color:#eee;border:1px solid #555;border-radius:8px;padding:8px 10px;min-width:170px}' +
-      '.t{font-weight:600;margin-bottom:4px;color:#9ecbff}' +
-      '.row{display:flex;justify-content:space-between;gap:12px}' +
-      '.n{font-weight:600}.me{color:#9f9}.msg{color:#bbb;font-style:italic}' +
-      '</style><div class="box"><div class="t">Bag size</div><div class="b"></div></div>';
-    body = root.querySelector('.b');
-    document.documentElement.appendChild(host);
+  // ---------- badge on the opponent's bag icon ----------
+  function removeBadges() {
+    document.querySelectorAll('[' + BADGE_ATTR + ']').forEach((el) => el.remove());
   }
 
-  function removeOverlay() {
-    if (host) host.remove();
-    host = body = null;
-  }
-
-  function esc(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
-
-  function render(rows, message) {
-    ensureOverlay();
-    if (message) {
-      body.innerHTML = '<div class="msg">' + esc(message) + '</div>';
+  // The site renders <div class="bag-wrapper"> ... <img class="bag"> <span class="quantity-in-bag">N</span>.
+  // In a live game the span exists only on your own bag. The wrapper without it is the opponent's.
+  function applyBadge() {
+    const active = settings.enabled && settings.bagSize && oppBag !== null && parseGameId(location.pathname);
+    if (!active) {
+      removeBadges();
       return;
     }
-    body.innerHTML = rows
-      .map(
-        (r) =>
-          '<div class="row"><span class="' + (r.me ? 'me' : '') + '">' + esc(r.name) + (r.me ? ' (you)' : '') +
-          '</span><span>bag <span class="n">' + r.bag + '</span> · hand ' + r.hand +
-          (r.facedown ? ' · facedown ' + r.facedown : '') + '</span></div>'
-      )
-      .join('');
+    const wrappers = Array.from(document.querySelectorAll('.bag-wrapper')).filter((w) => w.querySelector('img.bag'));
+    const targets = wrappers.filter((w) => !w.querySelector('.quantity-in-bag:not([' + BADGE_ATTR + '])'));
+    // Exactly one bag without a number means "that is the opponent". Anything else (spectating,
+    // both numbers shown, page not drawn yet): show nothing rather than guess.
+    if (targets.length !== 1) {
+      removeBadges();
+      return;
+    }
+    const wrapper = targets[0];
+    const parent = wrapper.querySelector('.bag-content') || wrapper;
+    let badge = wrapper.querySelector('[' + BADGE_ATTR + ']');
+    if (!badge) {
+      removeBadges();
+      badge = document.createElement('span');
+      badge.setAttribute(BADGE_ATTR, '1');
+      badge.className = 'quantity-in-bag';
+      // Vue scoped styles match on a data-v-* attribute. Copy it from the bag image so the site's own
+      // CSS for .quantity-in-bag applies to our number too.
+      const img = wrapper.querySelector('img.bag');
+      for (const a of Array.from(img.attributes)) {
+        if (a.name.indexOf('data-v-') === 0) badge.setAttribute(a.name, '');
+      }
+      parent.appendChild(badge);
+    }
+    const text = String(oppBag);
+    if (badge.textContent !== text) badge.textContent = text;
   }
 
   // ---------- polling ----------
   async function refresh() {
     if (busy || document.hidden) return;
     const gameId = parseGameId(location.pathname);
-    if (!settings.enabled || !settings.bagSize) {
-      removeOverlay();
+    if (!settings.enabled || !settings.bagSize || !gameId) {
+      oppBag = null;
       lastGameId = null;
-      return;
-    }
-    if (!gameId) {
-      lastGameId = null;
-      render(null, 'No game detected');
+      lastSignature = '';
+      applyBadge();
       return;
     }
     busy = true;
@@ -95,30 +92,30 @@
       if (gameId !== lastGameId) {
         lastGameId = gameId;
         lastSignature = '';
-        lastRows = null;
+        oppBag = null;
       }
       const state = await apiGet('/game/' + gameId + '/state');
-      if (state.state !== 'started' && state.state !== 'ended') {
-        render(null, 'Waiting for the game to start');
+      if (state.state !== 'started') {
+        // Not started yet, or finished (the site shows both bags in replays and ended games).
+        oppBag = null;
+        lastSignature = '';
         return;
       }
       const sig = stateSignature(state);
-      if (sig === lastSignature && lastRows) {
-        render(lastRows);
-        return;
-      }
-      const rows = [];
+      if (sig === lastSignature) return;
+      const summaries = [];
       for (const p of state.players || []) {
-        const s = summarizeUnits(await apiGet('/player/' + p.id + '/units'));
-        rows.push({ name: (p.user && p.user.username) || 'Player', me: s.identified, bag: s.bag, hand: s.hand, facedown: s.facedown });
+        summaries.push({ id: p.id, ...summarizeUnits(await apiGet('/player/' + p.id + '/units')) });
       }
+      const opp = pickOpponent(summaries);
+      oppBag = opp ? opp.bag : null;
       lastSignature = sig;
-      lastRows = rows;
-      render(rows);
     } catch (e) {
-      render(null, 'Cannot read game data (' + e.message + ')');
+      oppBag = null;
+      lastSignature = '';
     } finally {
       busy = false;
+      applyBadge();
     }
   }
 
@@ -132,8 +129,19 @@
     for (const k of Object.keys(changes)) settings[k] = changes[k].newValue;
     lastSignature = '';
     refresh();
+    applyBadge();
   });
 
-  // The site is a single-page app, so poll the URL and the game state.
+  // The site is a single-page app and Vue re-renders the board often: keep the badge in place.
+  let scheduled = false;
+  new MutationObserver(() => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(() => {
+      scheduled = false;
+      applyBadge();
+    }, 100);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
   setInterval(refresh, POLL_MS);
 })();
