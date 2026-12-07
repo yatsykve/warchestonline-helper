@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "WarChestOnline Helper",
-  "version": "0.1.0",
-  "description": "Unofficial helper for warchestonline.com: shows how many coins are in each player's bag.",
+  "version": "0.2.0",
+  "description": "Unofficial helper for warchestonline.com: shows the opponent bag size and the opponent coins you cannot see.",
   "permissions": ["storage"],
   "host_permissions": ["https://warchestonline.com/*"],
   "content_scripts": [
