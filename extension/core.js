@@ -41,7 +41,7 @@
   // Coins in_reserve (e.g. the Decoy Coin) are outside circulation and ignored.
   // `pool` is bag + hand + face-down count of the opponent (from the units API): the unknown coins must add up to it.
   // `warnings` is non-empty whenever the math does not cover the game, so the UI can say so.
-  const PUBLIC_STATES = ['in_supply', 'deployed', 'discarded_faceup', 'eliminated'];
+  const PUBLIC_STATES = ['in_supply', 'deployed', 'discarded_faceup', 'recruited', 'eliminated'];
   const isRoyal = (t) => typeof t === 'string' && t.indexOf('ROYAL_COIN') === 0;
 
   function computeUnknown(state, unitTypes, oppPlayerId, pool) {

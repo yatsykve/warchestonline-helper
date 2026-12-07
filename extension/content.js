@@ -191,21 +191,16 @@
           grid.appendChild(tile);
         }
         panel.appendChild(grid);
-        if (oppUnknown.warnings.length) {
-          const w = document.createElement('div');
-          w.className = 'wch-warn';
-          w.textContent = '⚠ ' + oppUnknown.warnings.join(' / ');
-          panel.appendChild(w);
-        }
+        // Mismatches (unit effects the math does not cover) go to the console only, not onto the page.
+        if (oppUnknown.warnings.length) console.debug('[WCH]', oppUnknown.warnings.join(' / '));
       }
     }
-    // Sit just under the opponent's bag icon, kept on screen.
+    // Top right corner, level with the opponent's bag icon, so it stays off the board.
     const r = wrapper.getBoundingClientRect();
-    const pw = panel.offsetWidth;
-    const left = Math.max(4, Math.min(window.innerWidth - pw - 4, r.right - pw));
-    const top = Math.min(window.innerHeight - panel.offsetHeight - 4, r.bottom + 6);
-    panel.style.left = left + 'px';
-    panel.style.top = Math.max(4, top) + 'px';
+    const top = Math.min(window.innerHeight - panel.offsetHeight - 4, Math.max(4, r.top));
+    panel.style.left = 'auto';
+    panel.style.right = '8px';
+    panel.style.top = top + 'px';
   }
 
   function applyAll() {
