@@ -1,4 +1,4 @@
-# Extension (v0.1)
+# Extension (v0.2)
 
 Unpacked Chrome extension, no build step.
 
@@ -20,3 +20,12 @@ The site draws a number on your own bag icon but not on the opponent's during a 
 - `core.js` has the pure helpers (URL parsing, counting, change signature, opponent pick).
 
 If the site changes its markup (`.bag-wrapper`, `img.bag`, `.quantity-in-bag`), the badge stops appearing rather than showing something wrong. Details: see `../docs/`.
+
+## Unknown coins panel (v0.2)
+
+A small card under the opponent's bag icon lists the unit types the opponent may be holding **unseen** (hand + bag + face-down discards), as coin icons with counts, plus the Royal Coin. Click its header to fold it. It has its own switch in the popup.
+
+- Per type: `unknown = quantity (from /game/:id/unitTypes) - coins in_supply - deployed - discarded_faceup - eliminated` of that player, all public rows of `/game/:id/state`. Coins `in_reserve` (the Decoy Coin) are ignored.
+- The total must equal the opponent's bag + hand + face-down count from `/player/:id/units`. If not (a unit effect the math does not cover, or a type missing from the unit list), the panel shows a warning line.
+- Icons: the site's images have hashed file names, so the script reads the site's own JS bundle (one plain `GET`) to find `archer.png` -> `/static/archer-<hash>.png`. If that fails, the tiles show the unit name.
+- Only the opponent's public rows and counts are used. No hidden identities are read or shown.

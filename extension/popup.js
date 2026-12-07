@@ -1,4 +1,4 @@
-const DEFAULTS = { enabled: true, bagSize: true };
+const DEFAULTS = { enabled: true, bagSize: true, unknownCoins: true };
 chrome.storage.sync.get(DEFAULTS, (v) => {
   for (const k of Object.keys(DEFAULTS)) {
     const el = document.getElementById(k);
