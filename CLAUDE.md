@@ -10,7 +10,7 @@ Chrome extension (MV3) that adds optional helpers to https://warchestonline.com/
 
 Rules:
 
-- Docs-only changes may be committed straight to `main`. Code goes through feature branches and pull requests.
+- Workflow (this repo only, owner decision 2026-12-07): hobby project, no pull requests and no bot reviews. Commit and push everything, code included, straight to `main`. Still no code before the owner agrees on the approach.
 - No code before the owner agrees on the approach for it. The agreed order is in `docs/architecture.md` (Milestone 1 is a plain extension that detects the site and a game and shows an overlay).
 - **Never write session tokens, bearer tokens or other credentials into the repo, docs, commits or logs.** The extension must not store or transmit the page's token.
 - Use only read-only `GET` calls against the site's API. Never call action endpoints (`/game/command`, `/game/:id/timeout`, ...) or make game moves.
