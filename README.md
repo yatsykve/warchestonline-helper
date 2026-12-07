@@ -14,7 +14,7 @@ A Chrome extension that adds small, optional helpers to the WarChest online game
 
 ## Status
 
-Early development. Nothing to install yet.
+Early development. Nothing to install yet. Planning docs are in [docs/](docs/): [product goals](docs/product-goals.md), [game rules](docs/game-rules.md), [bag size plan](docs/bag-size.md), [site API notes](docs/site-api.md), [architecture](docs/architecture.md).
 
 ## Development
 
