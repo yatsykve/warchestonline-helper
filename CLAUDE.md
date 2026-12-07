@@ -1,0 +1,20 @@
+# Notes for AI assistants working in this repo
+
+Chrome extension (MV3) that adds optional helpers to https://warchestonline.com/. First feature: bag size per player, later unknown-coin icons. Read `docs/` before coding:
+
+- `docs/product-goals.md`: principles, feature list, non-goals.
+- `docs/game-rules.md`: War Chest rules that matter for coin tracking.
+- `docs/bag-size.md`: the bag-size plan, calculation and test plan (step 1, then step 2).
+- `docs/site-api.md`: the site's REST API as observed (endpoints, coin states, what is hidden).
+- `docs/architecture.md`: data capture options, extension layout, milestones.
+
+Rules:
+
+- Docs-only changes may be committed straight to `main`. Code goes through feature branches and pull requests.
+- No code before the owner agrees on the approach for it. The agreed order is in `docs/architecture.md` (Milestone 1 is a plain extension that detects the site and a game and shows an overlay).
+- **Never write session tokens, bearer tokens or other credentials into the repo, docs, commits or logs.** The extension must not store or transmit the page's token.
+- Use only read-only `GET` calls against the site's API. Never call action endpoints (`/game/command`, `/game/:id/timeout`, ...) or make game moves.
+- Fairness: show only what a player could know at a physical table. Never use or display the opponent's hidden coin identities.
+- Everything must be toggleable, and the extension must activate only on `warchestonline.com`.
+- Test material: finished games' `/snapshots/:page` are unredacted replays and can be used as fixtures (strip usernames and ids). A game id the owner shares may be used for read-only checks only.
+- Unofficial fan project, not affiliated with the game or its publishers.
