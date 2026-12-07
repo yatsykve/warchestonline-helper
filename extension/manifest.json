@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "WarChestOnline Helper",
+  "version": "0.1.0",
+  "description": "Unofficial helper for warchestonline.com: shows how many coins are in each player's bag.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://warchestonline.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://warchestonline.com/*"],
+      "js": ["core.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "WarChestOnline Helper",
+    "default_popup": "popup.html"
+  }
+}
